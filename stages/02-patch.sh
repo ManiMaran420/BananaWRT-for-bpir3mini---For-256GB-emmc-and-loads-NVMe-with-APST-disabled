@@ -36,4 +36,14 @@ stage_patch() {
         exit_with_error "patch-manager reported errors"
     fi
     rm -f "$log"
+    # Build the quirk into nvme.ko before ImmortalWrt prepares the kernel.
+    if [[ "$BANANAWRT_TRACK" == stable && "$BANANAWRT_VERSION_LINE" == v25.12 ]]; then
+        local patch_dir="$BANANAWRT_IMMORTAL_DIR/target/linux/mediatek/patches-6.12"
+        local name=999-bpi-r3-mini-p310-no-apst.patch
+        [[ -d "$patch_dir" ]] || patch_dir="$BANANAWRT_IMMORTAL_DIR/target/linux/mediatek/patches"
+        [[ -d "$patch_dir" ]] || exit_with_error "Missing MediaTek 6.12 kernel patch directory"
+        install -m 0644 "$BANANAWRT_ROOT/kernel-patches/$name" "$patch_dir/$name" ||
+            exit_with_error "Could not stage P310 APST quirk"
+        display_alert info "Staged BPI-R3 Mini Crucial P310 APST quirk"
+    fi
 }

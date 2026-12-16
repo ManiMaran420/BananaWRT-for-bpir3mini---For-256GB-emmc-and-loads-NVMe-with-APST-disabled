@@ -1,0 +1,23 @@
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
+@@ -21,6 +21,7 @@
+ #include <linux/mutex.h>
+ #include <linux/once.h>
+ #include <linux/pci.h>
++#include <linux/of.h>
+ #include <linux/suspend.h>
+ #include <linux/t10-pi.h>
+ #include <linux/types.h>
+@@ -3100,6 +3101,12 @@
+ 
+ static unsigned long check_vendor_combination_bug(struct pci_dev *pdev)
+ {
++	/* Keep APST off on the tested BPI-R3 Mini and Crucial P310 pair. */
++	if (pdev->vendor == 0xc0a9 && pdev->device == 0x5426 &&
++	    pdev->subsystem_vendor == 0xc0a9 && pdev->subsystem_device == 0x2b00 &&
++	    of_machine_is_compatible("bananapi,bpi-r3-mini"))
++		return NVME_QUIRK_NO_APST;
++
+ 	if (pdev->vendor == 0x144d && pdev->device == 0xa802) {
+ 		/*
+ 		 * Several Samsung devices seem to drop off the PCIe bus
