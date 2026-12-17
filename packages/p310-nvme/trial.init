@@ -1,26 +1,39 @@
 #!/bin/sh /etc/rc.common
 START=99
-EXTRA_COMMANDS="arm"
+USE_PROCD=1
+EXTRA_COMMANDS="arm probe"
+EXTRA_HELP="        arm    Clear the lockout after an interrupted NVMe probe"
 base=/etc/p310-trial
 
 arm() {
     grep -qx 'bananapi,bpi-r3-mini' /tmp/sysinfo/board_name || return 1
-    mkdir -p "$base" && touch "$base/armed" && sync
+    if [ -d "$base/probing" ]; then rmdir "$base/probing" || return 1; fi
+    sync
 }
 
 note() {
-    printf '%s\n' "$*" > "$base/status.tmp" &&
-        mv "$base/status.tmp" "$base/status" && sync
+    logger -t p310-nvme "$*" || :
+    printf '%s\n' "$*" > /tmp/p310-nvme-status
 }
 
 boot() {
-    [ -f "$base/armed" ] || return 0
-    rm "$base/armed" && sync || return 1
-    (probe) </dev/null >/dev/null 2>&1 &
+    start
+}
+
+start_service() {
+    procd_open_instance
+    procd_set_param command /etc/init.d/p310-trial probe
+    procd_set_param stderr 1
+    procd_close_instance
 }
 
 probe() {
     grep -qx 'bananapi,bpi-r3-mini' /tmp/sysinfo/board_name || return 1
+    if [ -e "$base/probing" ]; then
+        note "Previous probe interrupted; run /etc/init.d/p310-trial arm to retry"
+        return 1
+    fi
+    note "Waiting until 150 seconds of uptime"
     read -r up rest < /proc/uptime
     up=${up%%.*}
     [ "$up" -ge 150 ] || sleep "$((150-up))"
@@ -30,13 +43,21 @@ probe() {
         param=/sys/module/nvme_core/parameters/default_ps_max_latency_us
         [ -e "$param" ] || modprobe nvme-core default_ps_max_latency_us=0 || { note 'Core load failed'; return 1; }
         [ "$(cat "$param")" = 0 ] || { note 'APST setting differs'; return 1; }
-        note 'Loading NVMe driver' || return 1
-        modprobe nvme || { note 'NVMe load failed'; return 1; }
+        if ! mkdir -p "$base" || ! mkdir "$base/probing" || ! sync; then
+            note "Cannot save recovery marker; skipping NVMe probe"
+            return 1
+        fi
+        note 'Loading NVMe driver with APST disabled'
+        modprobe nvme || { note 'NVMe load failed; probe locked out'; return 1; }
         sleep 30
         for ctrl in "$dev"/nvme/nvme*; do
             [ "$(cat "$ctrl/state")" = live ] || continue
             for ns in "$ctrl"/"${ctrl##*/}"n*; do
-                [ -b "/dev/${ns##*/}" ] && { note "Live /dev/${ns##*/}"; return; }
+                if [ -b "/dev/${ns##*/}" ]; then
+                    rmdir "$base/probing" && sync || return 1
+                    note "Live /dev/${ns##*/}"
+                    return
+                fi
             done
         done
         note 'No live namespace after 30 seconds'; return 1
