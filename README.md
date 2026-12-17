@@ -31,7 +31,7 @@ Where upstream ImmortalWRT stops, BananaWRT layers:
 
 - **Turn-key modem integration** — autodetected APNs, ATC proto, eSIM/LPAC toolchain, SMS & band tools.
 - **Multi-version CI pipeline** — several ImmortalWRT version lines build in parallel from the same code base.
-- **Reproducible on-device upgrades** — the `bananawrt-update` FOTA flow serves signed builds from `repo.superkali.me`.
+- **Verified on-device upgrades** — the updater requires a separately trusted release signing key and a signed manifest; it never flashes bootloader partitions.
 - **A single `./compile.sh` entry point** — the same orchestrator runs locally and in CI, with caching for `dl/`, `feeds/`, `ccache` and `staging_dir/`.
 
 ## Hardware
@@ -99,24 +99,15 @@ GitHub Releases carry the release notes; the binaries themselves live on `repo.s
 
 ### On-device updates
 
+See [Security and signed update setup](SECURITY.md). The system-only updater requires a signed release manifest and a release public key obtained independently from the publisher. Older unsigned releases are intentionally refused. A dry-run verifies the manifest, image hash, board and compatibility without flashing.
+
 ```sh
-# Interactive OTA (firmware + release notes)
-bananawrt-update fota
-
-# Custom-packages only (no reboot)
-bananawrt-update packages
-
-# Preview without touching the device
-bananawrt-update fota --dry-run
+bananawrt-update ota /tmp/release --dry-run
+bananawrt-update fota https://YOUR-TRUSTED-HOST/release/ --dry-run
 ```
 
-The OTA client reads `/etc/bananawrt_release`, queries `firmware-index.json`, and lists:
+Only after verifying the release and backing up your device, remove `--dry-run` and confirm interactively. Bootloader/recovery changes require a separate documented hardware-specific recovery procedure; use your installed package manager with its configured signed feeds for package updates.
 
-- Upgrades within the current track;
-- Builds of other tracks sharing the same version line;
-- **Cross-version** upgrades (e.g. `v24.10 → v25.12-mtk-vendor`), which require explicit confirmation and perform a factory reset.
-
-EOL channels keep serving existing users until they migrate — the OTA client flags them prominently.
 
 ## Building from Source
 

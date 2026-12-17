@@ -50,8 +50,6 @@ jobs:
 
       - name: Resolve version and set up build matrix
         id: set-matrix
-        env:
-          GH_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
         run: |
           TRACK="${{ github.event.inputs.release_type }}"
 
@@ -76,33 +74,15 @@ jobs:
             ARCHS='["${{ github.event.inputs.architecture }}"]'
           fi
 
-          # Count free self-hosted runners per arch (online + idle)
-          RUNNERS_JSON=$(gh api "/repos/${{ github.repository }}/actions/runners?per_page=100" 2>/dev/null || echo '{"runners":[]}')
-          ARM64_FREE=$(echo "$RUNNERS_JSON" | jq '[.runners[] | select(.status == "online") | select(.busy == false) | select([.labels[].name] | contains(["self-hosted", "ARM64"]))] | length')
-          X64_FREE=$(echo "$RUNNERS_JSON"   | jq '[.runners[] | select(.status == "online") | select(.busy == false) | select([.labels[].name] | contains(["self-hosted", "X64"]))]   | length')
-          echo "Free self-hosted runners — ARM64: $ARM64_FREE, X64: $X64_FREE"
-
-          # First N items per arch claim self-hosted slots, rest spill to GitHub-hosted
-          ARM64_USED=0
-          X64_USED=0
+          # Isolated hosted runners only; no PAT-dependent runner discovery.
           INCLUDES='[]'
           for V in $(echo "$VERSIONS" | jq -r '.[]'); do
             for A in $(echo "$ARCHS" | jq -r '.[]'); do
-              if [ "$A" = "ARM64" ]; then
-                if [ "$ARM64_USED" -lt "$ARM64_FREE" ]; then
-                  RUNNER='["self-hosted","ARM64"]'
-                  ARM64_USED=$((ARM64_USED + 1))
-                else
-                  RUNNER='"ubuntu-24.04-arm"'
-                fi
-              else
-                if [ "$X64_USED" -lt "$X64_FREE" ]; then
-                  RUNNER='["self-hosted","X64"]'
-                  X64_USED=$((X64_USED + 1))
-                else
-                  RUNNER='"ubuntu-latest"'
-                fi
-              fi
+              case "$A" in
+                ARM64) RUNNER='"ubuntu-24.04-arm"' ;;
+                X64) RUNNER='"ubuntu-latest"' ;;
+                *) exit 1 ;;
+              esac
               INCLUDES=$(echo "$INCLUDES" | jq --arg v "$V" --arg a "$A" --argjson r "$RUNNER" '. + [{version: $v, arch: $a, runner: $r}]')
             done
           done
@@ -234,6 +214,7 @@ jobs:
           rm -f  "$HOME/.netrc" 2>/dev/null || true
 
   upload-to-ftp:
+    if: github.repository == 'SuperKali/BananaWRT'
     name: Publish SDKs to repo.superkali.me
     needs: [prepare, build-sdk]
     runs-on: ubuntu-latest
@@ -286,7 +267,7 @@ jobs:
       - name: Upload to FTP
         run: |
           lftp -c "
-            set ftp:ssl-allow no;
+            set ftp:ssl-allow yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set ssl:check-hostname yes;
             set net:timeout 30;
             set net:max-retries 3;
             set cmd:fail-exit true;
