@@ -30,7 +30,7 @@ jobs:
         for FEED_BRANCH in $BRANCHES; do
           echo "Cloning openwrt-packages branch $FEED_BRANCH..."
           git clone --branch "$FEED_BRANCH" --single-branch \
-            https://x-access-token:${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/SuperKali/openwrt-packages.git \
+            https://github.com/SuperKali/openwrt-packages.git \
             "${{ github.workspace }}/openwrt-packages-${FEED_BRANCH}" || echo "Warning: branch $FEED_BRANCH not found"
         done
 

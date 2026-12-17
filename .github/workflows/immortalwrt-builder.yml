@@ -61,30 +61,24 @@ jobs:
       version_line: ${{ steps.pick.outputs.version_line }}
       release_date: ${{ steps.pick.outputs.release_date }}
     steps:
-      - name: Detect available runner
+      - name: Select isolated GitHub-hosted runner
         id: pick
         env:
-          GH_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
           ARCH: ${{ inputs.architecture }}
+          REQUESTED_LINE: ${{ inputs.version_line }}
+          REQUESTED_VERSION: ${{ inputs.immortalwrt_version }}
         run: |
-          FREE=$(gh api "/repos/${{ github.repository }}/actions/runners?per_page=100" 2>/dev/null \
-            | jq --arg arch "$ARCH" '[.runners[] | select(.status == "online") | select(.busy == false) | select([.labels[].name] | contains(["self-hosted", $arch]))] | length' \
-            || echo "0")
-          if [ "$FREE" -gt 0 ]; then
-            echo "Found $FREE free self-hosted $ARCH runner(s); using self-hosted."
-            echo "runner=[\"self-hosted\",\"$ARCH\"]" >> "$GITHUB_OUTPUT"
-          elif [ "$ARCH" = "ARM64" ]; then
-            echo "No free self-hosted ARM64 runner; falling back to ubuntu-24.04-arm."
-            echo 'runner="ubuntu-24.04-arm"' >> "$GITHUB_OUTPUT"
-          else
-            echo "No free self-hosted X64 runner; falling back to ubuntu-latest."
-            echo 'runner="ubuntu-latest"' >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          case "$ARCH" in
+            ARM64) echo 'runner="ubuntu-24.04-arm"' >> "$GITHUB_OUTPUT" ;;
+            X64) echo 'runner="ubuntu-latest"' >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unsupported runner architecture" >&2; exit 1 ;;
+          esac
+          VERSION_LINE="$REQUESTED_LINE"
+          if [ -z "$VERSION_LINE" ]; then
+            VERSION_LINE="v$(printf '%s' "$REQUESTED_VERSION" | grep -oP '^\d+\.\d+')"
           fi
-          if [ -n "${{ inputs.version_line }}" ]; then
-              VERSION_LINE="${{ inputs.version_line }}"
-          else
-              VERSION_LINE="v$(echo '${{ inputs.immortalwrt_version }}' | grep -oP '^\d+\.\d+')"
-          fi
+          [[ "$VERSION_LINE" =~ ^v[0-9]+\.[0-9]+(-[a-z0-9-]+)?$ ]] || exit 1
           echo "version_line=$VERSION_LINE" >> "$GITHUB_OUTPUT"
           echo "release_date=$(date +'%Y.%m.%d-%H%M')" >> "$GITHUB_OUTPUT"
 
@@ -112,6 +106,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set Up Build Environment
         env:
@@ -128,7 +124,7 @@ jobs:
           set -euo pipefail
           git config --global user.name  'GitHub Actions'
           git config --global user.email 'actions@github.com'
-          git config --global --add safe.directory '*'
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           if [ -z "${GITHUB_TOKEN:-}" ]; then
             echo 'GIT_TERMINAL_PROMPT=0' >> "$GITHUB_ENV"
             exit 0
@@ -168,9 +164,6 @@ jobs:
 
       - name: Run BananaWRT compile.sh
         env:
-          FTP_HOST: ${{ secrets.FTP_HOST }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           GITHUB_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
           BANANAWRT_FEED_URL: ${{ vars.BANANAWRT_FEED_URL }}
         run: |
