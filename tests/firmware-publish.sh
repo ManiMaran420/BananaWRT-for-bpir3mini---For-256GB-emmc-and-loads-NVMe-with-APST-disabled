@@ -31,7 +31,8 @@ run_case() (
     BANANAWRT_WORKSPACE="$work/$1"
     BANANAWRT_IMMORTAL_DIR="$BANANAWRT_WORKSPACE/tree"
     BANANAWRT_VERSION_LINE=v25.12-mtk-vendor
-    BANANAWRT_TRACK=mtk-vendor
+    BANANAWRT_TRACK=nightly
+    GITHUB_REPOSITORY=SuperKali/BananaWRT
     BANANAWRT_RELEASE_DATE=test-build
     BANANAWRT_IMMORTALWRT_VER=25.12-linkup
     FTP_USERNAME=fixture FTP_PASSWORD=fixture FTP_HOST=fixture.invalid
@@ -53,13 +54,13 @@ blocked() {
     printf 'PASS: %s blocked before FTP and GitHub\n' "$name"
 }
 
-valid='{"versions":{"v24.10":{"status":"eol","tracks":{}},"v25.12":{"status":"active","tracks":{"stable":{"builds":[{"tag":"stable-existing"}]}}},"v25.12-mtk-vendor":{"status":"active","tracks":{"mtk-vendor":{"builds":[{"tag":"vendor-existing"}]}}}}}'
+valid='{"versions":{"v24.10":{"status":"eol","tracks":{}},"v25.12":{"status":"active","tracks":{"stable":{"builds":[{"tag":"stable-existing"}]}}},"v25.12-mtk-vendor":{"status":"active","tracks":{"nightly":{"builds":[{"tag":"vendor-existing"}]}}}}}'
 run_case success ok "$valid"
 jq -e '
     (.versions | keys) == ["v24.10", "v25.12", "v25.12-mtk-vendor"] and
     .versions["v24.10"].status == "eol" and
     .versions["v25.12"].tracks.stable.builds[0].tag == "stable-existing" and
-    ([.versions["v25.12-mtk-vendor"].tracks["mtk-vendor"].builds[].tag] == ["test-build", "vendor-existing"])
+    ([.versions["v25.12-mtk-vendor"].tracks.nightly.builds[].tag] == ["test-build", "vendor-existing"])
 ' "$work/success/uploaded-index.json" >/dev/null
 printf 'PASS: valid index preserves old builds and all channels\n'
 blocked download-failure fail '' 'Could not fetch the existing firmware index'

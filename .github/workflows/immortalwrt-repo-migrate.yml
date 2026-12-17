@@ -33,6 +33,7 @@ permissions:
 
 jobs:
   migrate:
+    if: github.repository == 'SuperKali/BananaWRT'
     runs-on: ubuntu-latest
     steps:
     - name: Checkout
@@ -137,7 +138,7 @@ jobs:
         set -euo pipefail
         [ -s plan.txt ] || { echo "Nothing to apply."; exit 0; }
 
-        CMDS="set ftp:ssl-allow no; set net:timeout 30; set net:max-retries 3; open -u $FTP_USERNAME,$FTP_PASSWORD $FTP_HOST;"
+        CMDS="set ftp:ssl-allow yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set ssl:check-hostname yes; set net:timeout 30; set net:max-retries 3; open -u $FTP_USERNAME,$FTP_PASSWORD $FTP_HOST;"
         # Tolerate already-migrated dirs: if the source is gone (a previous run
         # already renamed it) the mv simply fails and is skipped — never delete
         # the destination, which by then holds the only copy of the data.

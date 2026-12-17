@@ -78,6 +78,13 @@ stage_package() {
         return 0
     fi
 
+    # Never publish this fork's builds to the inherited upstream CDN.
+    # The workflow uploads artifacts to the current GitHub repository instead.
+    if [[ "${GITHUB_REPOSITORY:-}" != SuperKali/BananaWRT ]]; then
+        display_alert ok "Fork build: external publication disabled; use verified GitHub artifacts."
+        return 0
+    fi
+
     # ── CI publishing path ────────────────────────────────────────────────
     display_subheader "Publish (CI mode)"
 
@@ -162,7 +169,7 @@ stage_package() {
     local log
     log="$(mktemp -t bananawrt-ftp.XXXXXX)"
     if lftp -c "
-        set ftp:ssl-allow no;
+        set ftp:ssl-allow yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set ssl:check-hostname yes;
         open -u $FTP_USERNAME,$FTP_PASSWORD $FTP_HOST;
         mirror --reverse --verbose --only-newer --parallel=4 \
             $ftp_root/bananawrt/firmware /bananawrt/firmware;
@@ -180,7 +187,7 @@ stage_package() {
     # Remove stale builds from the server (keep max 4 per track)
     if [[ -s "$BANANAWRT_WORKSPACE/builds_to_remove.txt" ]]; then
         substep "Cleaning up old builds on FTP"
-        local cmds="set ftp:ssl-allow no; open -u $FTP_USERNAME,$FTP_PASSWORD $FTP_HOST;"
+        local cmds="set ftp:ssl-allow yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set ssl:check-hostname yes; open -u $FTP_USERNAME,$FTP_PASSWORD $FTP_HOST;"
         local tag
         while IFS= read -r tag; do
             [[ -z "$tag" ]] && continue
