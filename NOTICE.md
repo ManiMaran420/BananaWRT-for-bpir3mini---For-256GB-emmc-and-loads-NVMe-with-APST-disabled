@@ -2,6 +2,8 @@
 
 **AetherWRT is an independent fork, not an official upstream product.**
 
+**Special thanks to [SuperKali](https://github.com/SuperKali), the original developer of BananaWRT, for his outstanding work and for providing the foundation that made AetherWRT possible. Full respect and credit to P3TERX, the upstream developers and the open-source community.**
+
 - [SuperKali/BananaWRT](https://github.com/SuperKali/BananaWRT) — original build framework and firmware integration.
 - P3TERX and SuperKali — copyright holders named in the unchanged [MIT license](LICENSE). File-specific notices also remain applicable.
 - [ImmortalWrt](https://github.com/immortalwrt/immortalwrt), [OpenWrt](https://openwrt.org/), Linux and their contributors — firmware foundations.

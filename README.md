@@ -6,7 +6,7 @@
 
 **Unlock hardware. Remove unnecessary limits. Maximize control.**
 
-Independent BananaWRT-derived embedded networking firmware for the **Banana Pi R3 Mini** (MediaTek MT7986A).
+An independent fork of [SuperKali/BananaWRT](https://github.com/SuperKali/BananaWRT), developed as embedded networking firmware for the **Banana Pi R3 Mini** (MediaTek MT7986A).
 
 ## Purpose
 
@@ -32,6 +32,8 @@ The Crucial P310 delayed-probe/APST-disabled trial is **opt-in and experimental*
 ## Credits & licensing
 
 Derived from [SuperKali/BananaWRT](https://github.com/SuperKali/BananaWRT), [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) and [OpenWrt](https://openwrt.org/). Original work by P3TERX, SuperKali and upstream contributors remains credited.
+
+**Special thanks to [SuperKali](https://github.com/SuperKali), the original developer of BananaWRT, for his outstanding work and for providing the foundation that made AetherWRT possible. Full respect and credit to P3TERX, the upstream developers and the open-source community.**
 
 [MIT license](LICENSE) for the repository's MIT-covered work; firmware components retain their own licenses. See [NOTICE](NOTICE.md).
 
