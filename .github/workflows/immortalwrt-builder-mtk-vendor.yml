@@ -11,6 +11,15 @@
 name: BananaWRT Builder (MTK Vendor)
 
 on:
+  push:
+    branches: [test]
+    paths:
+      - '.github/workflows/immortalwrt-builder-mtk-vendor.yml'
+      - '.github/workflows/immortalwrt-builder.yml'
+      - 'config/v25.12-mtk-vendor/**'
+      - 'stages/**'
+      - 'lib/**'
+      - 'compile.sh'
   repository_dispatch:
   workflow_dispatch:
     inputs:
