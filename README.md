@@ -24,7 +24,7 @@ The Crucial P310 delayed-probe/APST-disabled trial is **opt-in and experimental*
 - [Build instructions](DEVELOPMENT.md) — existing `./compile.sh` orchestrator.
 - [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md).
 - [Security and signed updates](SECURITY.md) — verify releases and retain recovery backups before flashing.
-- [Fork Actions artifacts](https://github.com/ManiMaran420/BananaWRT-for-bpir3mini---For-256GB-emmc-and-loads-NVMe-with-APST-disabled/actions) — check the build and its provenance; artifacts are not automatically trusted releases.
+- [Fork Actions artifacts](https://github.com/ManiMaran420/AetherWRT/actions) — check the build and its provenance; artifacts are not automatically trusted releases.
 - [Original BananaWRT guide](UPSTREAM.md) — upstream channels, hardware, installation and download references.
 
 **No independent AetherWRT firmware release is implied by this branding update.** Existing runtime names, build scripts and update commands remain BananaWRT-compatible.

@@ -179,7 +179,7 @@ jobs:
         run: |
           FIRMWARE_DIR=$(ls -d "${BANANAWRT_WORKSPACE:-workspace}"/immortalwrt/bin/targets/*/* 2>/dev/null | head -n1 || true)
           {
-            echo '## BananaWRT build'
+            echo '## TEST — AetherWRT build candidate (not a stable release)'
             echo
             echo '| Field | Value |'
             echo '|---|---|'
@@ -201,16 +201,16 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: BananaWRT_firmware_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
+          name: TEST-AetherWRT-firmware_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
           path: ${{ env.BANANAWRT_WORKSPACE }}/immortalwrt/bin/targets/*/*/*
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
       - name: Upload additional_pack artefacts
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: BananaWRT_packages_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
+          name: TEST-AetherWRT-packages_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
           # v24.10 uses opkg (.ipk), v25.12+ uses apk (.apk) — glob both.
           path: |
             ${{ env.BANANAWRT_WORKSPACE }}/immortalwrt/bin/packages/*/additional_pack/
